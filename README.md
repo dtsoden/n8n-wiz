@@ -32,11 +32,11 @@ When the script finishes, open http://localhost:5678 in your browser, or swap 56
 
 Everything below this point is optional. It's here for when you're curious, want to change something, or something goes wrong.
 
-## n8n 3.0 is coming
+## n8n 3 is out
 
-n8n released the 3.0 beta on 27 October 2026, and the stable release is planned for early December. Like most major versions, 3.0 has breaking changes: some nodes are removed and some defaults change. See n8n's [3.0 breaking changes](https://docs.n8n.io/changelog/v30-breaking-changes).
+n8n 3 became the stable release on 26 November 2026, with version 3.4.1. Like most major versions, it has breaking changes: some nodes are removed and some defaults change. See n8n's [3.0 breaking changes](https://docs.n8n.io/changelog/v30-breaking-changes).
 
-n8n wiz won't move you to 3.0 on its own. From version 1.1.0, the nightly update keeps you on the major version you have, so a 2.x install gets every 2.x update and stops there. When 3.0 is out and you run the script yourself, it tells you and asks before upgrading. Say no and nothing changes. n8n supports 2.x with security fixes for 12 months after 3.0 goes stable, so there's no rush.
+n8n wiz won't move you to n8n 3 on its own. From version 1.1.0, the nightly update keeps you on the major version you have, so a 2.x install gets every 2.x update and stops there. When you run the script yourself, it tells you n8n 3 is out and asks before upgrading. Say no and nothing changes. n8n supports 2.x with security fixes for 12 months after 3.0 went stable, so there's no rush.
 
 Before you say yes, open n8n, go to **Settings > Migration Report**, fix what it flags, and back up your data folder.
 
@@ -45,13 +45,13 @@ Before you say yes, open n8n, go to **Settings > Migration Report**, fix what it
 Your settings file says `N8N_VERSION=latest`. In n8n wiz 1.1.0 and later, that **doesn't** mean Docker's `latest` tag. It means **the newest release of the major version you're on**. If you're on n8n 2.x, you stay on 2.x.
 
 - **Every run turns `latest` into an exact version.** That's why `docker ps` shows something like `n8nio/n8n:2.45.4`, not `n8nio/n8n:latest`.
-- **You get every 2.x update and stay on 2.x.** That holds even after n8n moves its own `latest` tag to 3.0 in December. The nightly log then says `n8n 3 is available. Staying on n8n 2 (2.x.y).`
-- **The nightly update never moves you to 3.x, and neither does `--no-questions` / `-NoQuestions`.** The only way to 3.x is to run the script yourself in Terminal or PowerShell and type `y` when it asks `Upgrade to n8n 3.0.0 now?`. The answer defaults to no.
-- **It never moves you back to an older release.** Beta and pre-release versions are skipped.
+- **You get every 2.x update and stay on 2.x.** That holds now that n8n's own `latest` tag points to n8n 3. The nightly log then says `n8n 3 is available. Staying on n8n 2 (2.x.y).`
+- **The nightly update never moves you to 3.x, and neither does `--no-questions` / `-NoQuestions`.** The only way to 3.x is to run the script yourself in Terminal or PowerShell and type `y` when it asks `Upgrade to n8n 3.4.4 now?` (or whichever 3.x is newest). The answer defaults to no.
+- **It never moves you back to an older release.** Beta and pre-release versions are skipped. From 1.3.2 it checks each version against n8n's GitHub releases, which mark the pre-releases.
 - **If Docker Hub can't be reached,** it keeps the version you're running.
 - **To freeze on one exact release,** with no 2.x updates either, set `N8N_VERSION=2.45.4` (or whichever version) in the settings file.
 
-**Installed n8n wiz before 1.1.0?** Older scripts follow Docker's `latest` tag, so they'll move you to n8n 3.0 the night it goes stable. Replace your script with the newest release now; see [Updating n8n wiz](#updating-n8n-wiz). To see which version you have, run the script with `--help` (or `-Help`). Scripts older than 1.0.0 don't print a version.
+**Installed n8n wiz before 1.1.0?** Older scripts follow Docker's `latest` tag, so they moved to n8n 3 the night it went stable, on 26 November 2026. Replace your script with the newest release now; see [Updating n8n wiz](#updating-n8n-wiz). To see which version you have, run the script with `--help` (or `-Help`). Scripts older than 1.0.0 don't print a version.
 
 ## About this script
 
@@ -101,7 +101,7 @@ Then, step by step:
 2. It checks that Docker is running. If it isn't, it asks whether to start it, starts it, and waits up to three minutes for it to come up.
 3. It checks for the newest n8n in the major version you're on (asking first if you're at the keyboard and a new major version is out), then starts downloading the n8n and runners images in the background, so they're ready or nearly ready when you finish the questions.
 4. The first time, or with `--reconfigure`, it shows a welcome screen, then asks eight questions, one per screen, then shows all your answers on one numbered summary screen. Type a number there to redo that question, or press Enter to save. Later runs skip this and read the saved answers.
-5. It finishes the downloads. Only then does it remove the old containers, so a failed download leaves your current n8n running.
+5. It finishes the downloads. Only then does it stop and remove the old containers, so a failed download leaves your current n8n running. n8n gets up to 30 seconds to finish running workflows and shut down cleanly.
 6. It creates the Docker network and the data and `files` folders if needed, writes `task-runners.json` to your data folder, and starts the two containers.
 7. If you answered the questions, it sets up or removes the nightly schedule to match.
 8. It prints the address to open and how to check that the runners connected.
@@ -206,7 +206,7 @@ The setup question does this for you. It shows when new versions usually come ou
 Every run checks GitHub for a newer n8n wiz. When there is one, it says so on screen, or in the nightly log when nobody is watching:
 
 ```
-n8n wiz 1.3.1 is available (you have 1.3.0). Run this script with --update to get it.
+n8n wiz 1.3.2 is available (you have 1.3.1). Run this script with --update to get it.
 ```
 
 To update, run the script with `--update` (or `-Update` on Windows). It downloads the newest release's file and checks that it's a complete script of the right version. It saves your current file next to it as `.previous`, then swaps in the new one. Your settings file isn't touched, so there's nothing to set up again, and the nightly update uses the new version from that night on.
@@ -243,7 +243,7 @@ Then add a Code node, set the language to Python, and run something with `import
 - Each script shows its version under the title, and with `--help`. Runs with nobody watching print it as their first line, so the nightly log records which version ran.
 - The script keeps the 2.x limits for the Compression node (2 GiB unzipped, 5000 files) and keeps installed community nodes loading. n8n 3.0 tightens both by default, and these settings keep zip workflows and community nodes working when you upgrade.
 - The `n8nio/runners` version has to match `n8nio/n8n`. The scripts use one version setting for both images, so they always move together.
-- Each run writes `task-runners.json` into your data folder and mounts it over the runners image's default config, which it replaces entirely. It's a copy of the 2.45.4 default with your allowlists filled in. When n8n changes its default in a later release, this copy doesn't follow, so compare it now and then with the default for the version you run. Copy from the release tag, not the `master` branch, which can be ahead of the released image.
+- Each run writes `task-runners.json` into your data folder and mounts it over the runners image's default config, which it replaces entirely. It's a copy of the 3.4.4 default (the same as 2.50.7's) with your allowlists filled in. When n8n changes its default in a later release, this copy doesn't follow, so compare it now and then with the default for the version you run. Copy from the release tag, not the `master` branch, which can be ahead of the released image.
 - By default the broker listens only on localhost. The scripts set `N8N_RUNNERS_BROKER_LISTEN_ADDRESS=0.0.0.0`, because a separate container can't reach localhost.
 - On 2.x, n8n logs deprecation warnings for `WEBHOOK_URL` (use `N8N_WEBHOOK_URL`) and for `N8N_RUNNERS_ENABLED` (no longer needed). The scripts use the current names. If you pin a 1.x version, add `N8N_RUNNERS_ENABLED=true` back.
 - n8n warns that the default task timeout will drop from 300 to 60 seconds in a future release, so the scripts set it explicitly on both containers.
@@ -253,14 +253,14 @@ Then add a Code node, set the language to Python, and run something with `import
 - On Windows, the data folder is shared into Docker's Linux VM. If n8n feels slow or logs "database is locked", the script header explains how to switch to a Docker volume.
 - On Linux, n8n runs as user ID 1000 inside the container. If you see "permission denied" on `/home/node/.n8n`, run `sudo chown -R 1000:1000 ~/n8n` once.
 
-## Docs (as of 27 October 2026)
+## Docs (as of 5 December 2026)
 
 - [Set up task runners](https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-task-runners)
 - [Task runner environment variables](https://docs.n8n.io/deploy/host-n8n/configure-n8n/basic-configuration/use-environment-variables/task-runners)
 - [Harden task runners](https://docs.n8n.io/deploy/host-n8n/configure-n8n/security/harden-task-runners)
 - [n8n 2.0 breaking changes](https://docs.n8n.io/2-0-breaking-changes) (`NODES_EXCLUDE`)
 - [Launcher config file format](https://github.com/n8n-io/task-runner-launcher/blob/main/docs/setup.md#config-file)
-- [Default launcher config in the 2.45.4 image](https://github.com/n8n-io/n8n/blob/n8n@2.45.4/docker/images/runners/n8n-task-runners.json)
+- [Default launcher config in the 3.4.4 image](https://github.com/n8n-io/n8n/blob/n8n@3.4.4/docker/images/runners/n8n-task-runners.json)
 
 ## License
 

@@ -80,7 +80,7 @@
 # year to keep a community edition instance current. Read the docs below and
 # decide whether its settings suit you; that responsibility is yours.
 #
-# Documentation (checked 27 October 2026, n8n 2.45.4)
+# Documentation (checked 5 December 2026, n8n 3.4.4)
 #   Set up task runners:
 #     https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-task-runners
 #   Task runner environment variables:
@@ -91,8 +91,8 @@
 #     https://docs.n8n.io/2-0-breaking-changes
 #   Launcher config file format:
 #     https://github.com/n8n-io/task-runner-launcher/blob/main/docs/setup.md#config-file
-#   Default launcher config inside the 2.45.4 runners image:
-#     https://github.com/n8n-io/n8n/blob/n8n@2.45.4/docker/images/runners/n8n-task-runners.json
+#   Default launcher config inside the 3.4.4 runners image (same as 2.50.7):
+#     https://github.com/n8n-io/n8n/blob/n8n@3.4.4/docker/images/runners/n8n-task-runners.json
 #
 # Requirements
 #   macOS: Docker Desktop. Linux: Docker Engine (or Docker Desktop).
@@ -183,7 +183,7 @@ NIGHTLY_TIME="auto"
 # ---- Nothing below this line needs editing ----------------------------------
 
 # Both scripts share one version number. Each release is tagged vX.Y.Z on GitHub.
-SCRIPT_VERSION="1.3.1"
+SCRIPT_VERSION="1.3.2"
 
 # Stop at the first command that fails.
 set -e
@@ -979,16 +979,25 @@ hub_digests() {  # hub_digests TAG: the image digests Docker Hub lists for n8nio
   curl -fsS "https://hub.docker.com/v2/repositories/n8nio/n8n/tags/$1" 2>/dev/null \
     | grep -o 'sha256:[0-9a-f]*' | sort -u | tr '\n' ' ' || true
 }
+gh_prerelease() {  # gh_prerelease 2.50.7: "true" or "false" from n8n's GitHub release, or nothing
+  curl -fsS "https://api.github.com/repos/n8n-io/n8n/releases/tags/n8n@$1" 2>/dev/null \
+    | grep -o '"prerelease": *[a-z]*' | head -1 | sed 's/.*: *//' || true
+}
 newest_in_major() {  # newest_in_major 2: the newest stable 2.x.y release on Docker Hub
   local tag beta next
   beta="$(hub_digests beta)"; next="$(hub_digests next)"
-  # Newest first. The beta and next tags can point at a pre-release that
-  # still has a plain number, so those are skipped.
+  # Newest first. Pre-releases have plain numbers too, so each one is checked
+  # against n8n's GitHub release, which says whether it's a pre-release. If
+  # GitHub can't be reached, whatever the beta and next tags point at is skipped.
   for tag in $(curl -fsS "https://hub.docker.com/v2/repositories/n8nio/n8n/tags?name=$1.&page_size=100&ordering=last_updated" 2>/dev/null \
       | grep -o "\"name\":\"$1\.[0-9]*\.[0-9]*\"" | sed 's/"name":"//; s/"//' \
       | sort -t. -k1,1nr -k2,2nr -k3,3nr); do
-    case "$(hub_digests "$tag")" in
-      "$beta"|"$next"|"") continue ;;
+    case "$(gh_prerelease "$tag")" in
+      true) continue ;;
+      false) ;;
+      *) case "$(hub_digests "$tag")" in
+           "$beta"|"$next"|"") continue ;;
+         esac ;;
     esac
     echo "$tag"
     return 0
@@ -1204,9 +1213,11 @@ docker pull "n8nio/runners:$IMAGE_TAG"
 
 # ---- Remove old containers --------------------------------------------------
 # "|| true" keeps going when the containers don't exist yet (first run).
+# "-t 30" gives n8n the 30 seconds it allows itself to finish running
+# workflows and shut down cleanly before Docker stops it.
 
 echo "Stopping and removing old containers..."
-docker stop n8n n8n-runners >/dev/null 2>&1 || true
+docker stop -t 30 n8n n8n-runners >/dev/null 2>&1 || true
 docker rm -f n8n n8n-runners >/dev/null 2>&1 || true
 
 # ---- Network and data folder ------------------------------------------------
@@ -1223,7 +1234,7 @@ mkdir -p "$N8N_DATA_DIR" "$N8N_DATA_DIR/files"
 # "docker run" for n8n-runners below) to change what the Code node may import.
 #
 # This file replaces the whole default, so it should track the runners image
-# version. It is a copy of the 2.45.4 default (link at the top) with the four
+# version. It is a copy of the 3.4.4 default (link at the top) with the four
 # allowlists filled in from your settings. After upgrades, compare it now and
 # then with the default for the version you run:
 #   https://github.com/n8n-io/n8n/blob/n8n@<version>/docker/images/runners/n8n-task-runners.json

@@ -86,7 +86,7 @@
 # year to keep a community edition instance current. Read the docs below and
 # decide whether its settings suit you; that responsibility is yours.
 #
-# Documentation (checked 27 October 2026, n8n 2.45.4)
+# Documentation (checked 5 December 2026, n8n 3.4.4)
 #   Set up task runners:
 #     https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-task-runners
 #   Task runner environment variables:
@@ -97,8 +97,8 @@
 #     https://docs.n8n.io/2-0-breaking-changes
 #   Launcher config file format:
 #     https://github.com/n8n-io/task-runner-launcher/blob/main/docs/setup.md#config-file
-#   Default launcher config inside the 2.45.4 runners image:
-#     https://github.com/n8n-io/n8n/blob/n8n@2.45.4/docker/images/runners/n8n-task-runners.json
+#   Default launcher config inside the 3.4.4 runners image (same as 2.50.7):
+#     https://github.com/n8n-io/n8n/blob/n8n@3.4.4/docker/images/runners/n8n-task-runners.json
 #
 # Requirements
 #   Docker Desktop for Windows with the WSL 2 backend, running before you start.
@@ -217,7 +217,7 @@ $S = [ordered]@{
 }
 
 # Both scripts share one version number. Each release is tagged vX.Y.Z on GitHub.
-$ScriptVersion = '1.3.1'
+$ScriptVersion = '1.3.2'
 
 # ---- Nothing below this line needs editing ----------------------------------
 
@@ -930,17 +930,26 @@ function Get-N8nVersion([string]$Kind, [string]$Name) {
 }
 
 # The newest stable $Major.x.y release on Docker Hub, or '' if Docker Hub can't
-# be reached. The beta and next tags can point at a pre-release that still has
-# a plain number, so those are skipped.
+# be reached. Newest first. Pre-releases have plain numbers too, so each one is
+# checked against n8n's GitHub release, which says whether it's a pre-release.
+# If GitHub can't be reached, whatever the beta and next tags point at is skipped.
 function Get-NewestInMajor([string]$Major) {
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $hub = 'https://hub.docker.com/v2/repositories/n8nio/n8n/tags'
         $skip = @('beta', 'next') | ForEach-Object { (Invoke-RestMethod -UseBasicParsing -TimeoutSec 20 "$hub/$_").digest }
         $r = Invoke-RestMethod -UseBasicParsing -TimeoutSec 20 "$hub`?name=$Major.&page_size=100&ordering=last_updated"
-        $tags = @($r.results | Where-Object { $_.name -match "^$Major\.\d+\.\d+$" -and $skip -notcontains $_.digest })
-        if (-not $tags) { return '' }
-        return ($tags | Sort-Object { [version]$_.name } | Select-Object -Last 1).name
+        $tags = @($r.results | Where-Object { $_.name -match "^$Major\.\d+\.\d+$" } | Sort-Object { [version]$_.name } -Descending)
+        foreach ($tag in $tags) {
+            $pre = $null
+            try {
+                $pre = (Invoke-RestMethod -UseBasicParsing -TimeoutSec 20 "https://api.github.com/repos/n8n-io/n8n/releases/tags/n8n@$($tag.name)").prerelease
+            } catch { }
+            if ($pre -eq $true) { continue }
+            if ($null -eq $pre -and $skip -contains $tag.digest) { continue }
+            return $tag.name
+        }
+        return ''
     } catch { return '' }
 }
 
@@ -1173,12 +1182,17 @@ Invoke-Docker pull "n8nio/runners:$version"
 
 # ---- Remove old containers --------------------------------------------------
 # Ask Docker whether each container exists rather than letting "docker rm"
-# fail on the first run. "rm -f" stops a running container before removing it.
+# fail on the first run. "stop -t 30" gives n8n the 30 seconds it allows
+# itself to finish running workflows and shut down cleanly. Without it,
+# "rm -f" would kill n8n at once.
 
-Write-Host 'Removing old containers...'
+Write-Host 'Stopping and removing old containers...'
 foreach ($name in @('n8n', 'n8n-runners')) {
     $id = & docker ps -aq --filter "name=^$name$"
-    if ($id) { Invoke-Docker rm -f $name | Out-Null }
+    if ($id) {
+        & docker stop -t 30 $name *> $null
+        Invoke-Docker rm -f $name | Out-Null
+    }
 }
 
 # ---- Network and data folder ------------------------------------------------
@@ -1198,7 +1212,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $S.N8N_DATA_DIR 'files') | 
 # n8n-runners container below) to change what the Code node may import.
 #
 # This file replaces the whole default, so it should track the runners image
-# version. It is a copy of the 2.45.4 default (link at the top) with the four
+# version. It is a copy of the 3.4.4 default (link at the top) with the four
 # allowlists filled in from your settings. After upgrades, compare it now and
 # then with the default for the version you run:
 #   https://github.com/n8n-io/n8n/blob/n8n@<version>/docker/images/runners/n8n-task-runners.json
